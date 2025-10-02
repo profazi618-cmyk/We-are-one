@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>PES League — Points Table</title>
+<style>
+body{
+  margin:0;
+  font-family:Arial, sans-serif;
+  background:#12071a;
+  color:#e6e6e9;
+  display:flex;
+  flex-direction:column;
+  min-height:100vh;
+}
+.wrap{
+  flex:1;
+  width:100%;
+  max-width:1100px;
+  margin:0 auto;
+  padding:10px;
+}
+.card{
+  background:#1b1330;
+  padding:14px;
+  border-radius:12px;
+  margin-bottom:12px;
+}
+.layout{display:flex;flex-wrap:wrap;gap:16px;}
+.left{flex:1;min-width:280px;}
+.right{flex:2;min-width:300px;}
+table{width:100%;border-collapse:collapse;}
+th,td{padding:8px;text-align:left;font-size:14px;}
+thead th{background:rgba(255,255,255,0.05);}
+tbody tr:nth-child(odd){background:rgba(255,255,255,0.02);}
+button{
+  background:linear-gradient(90deg,#8b5cf6,#6d28d9);
+  border:none;color:white;padding:10px 12px;
+  border-radius:10px;cursor:pointer;font-weight:600;margin-top:4px;
+}
+button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);}
+input[type=number], select, input[type=password]{
+  width:100%;padding:6px;border-radius:6px;border:none;margin-bottom:6px;
+}
+#adminPasswordBox{
+  display:none;padding:10px;border-radius:10px;background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:white;margin-top:6px;
+}
+#adminPassSubmit{
+  width:100%;padding:6px;background:#f59e0b;border:none;border-radius:6px;font-weight:bold;cursor:pointer;
+}
+/* Footer */
+.footer-powered{
+  font-size:12px;
+  text-align:center;
+  color:white;
+  margin-top:auto;
+  padding:8px 0;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="card">
+  <strong>PES League</strong>
+  <div style="font-size:12px;">Points Table Manager</div>
+</div>
+
+<div class="layout">
+  <div class="left card" id="adminPanel" style="display:none">
+    <h3 style="margin-top:0">Add Match Result</h3>
+    <label>Team A</label><select id="teamA"></select>
+    <label>Score A</label><input id="scoreA" type="number" min="0" value="0">
+    <label>Team B</label><select id="teamB"></select>
+    <label>Score B</label><input id="scoreB" type="number" min="0" value="0">
+    <button id="addResult">Add Result</button>
+    <button id="clearAll" class="ghost">Reset All</button>
+  </div>
+
+  <div class="right card">
+    <h3 style="margin-top:0">Points Table <span id="adminStatus"></span></h3>
+    <div style="overflow:auto">
+      <table id="tableStandings">
+        <thead>
+          <tr>
+            <th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <button id="adminUnlock">Unlock (Admin)</button>
+    <div id="adminPasswordBox">
+      <label>Enter Admin Key:</label>
+      <input type="password" id="adminPassInput" placeholder="Password">
+      <button id="adminPassSubmit">Submit</button>
+    </div>
+  </div>
+</div>
+
+<div class="footer-powered">POWERED BY RAZI ENTERTAINMENT CORPORATION</div>
+</div>
+
+<script>
+const adminPassword="FRONDI999";
+let isAdmin=false;
+const initialTeams=['Lin','Ieatcat','Wedi','Joker','Batman','Salman','Madara','Naitik'];
+let teams=initialTeams.map(name=>({name,P:0,W:0,D:0,L:0,GD:0,Pts:0}));
+
+// populate selects
+const selA=document.getElementById("teamA"), selB=document.getElementById("teamB");
+initialTeams.forEach(t=>{
+  let o=document.createElement("option"); o.value=o.textContent=t; selA.appendChild(o);
+  let o2=document.createElement("option"); o2.value=o2.textContent=t; selB.appendChild(o2);
+});
+
+function renderTable(){
+  teams.sort((a,b)=>b.Pts-a.Pts || b.GD-b.GD);
+  const tbody=document.querySelector("#tableStandings tbody");
+  tbody.innerHTML="";
+  teams.forEach((t,i)=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${i+1}</td><td>${t.name}</td><td>${t.P}</td><td>${t.W}</td><td>${t.D}</td><td>${t.L}</td><td>${t.GD}</td><td>${t.Pts}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function addResult(){
+  const teamA=selA.value, teamB=selB.value;
+  const scoreA=parseInt(document.getElementById("scoreA").value);
+  const scoreB=parseInt(document.getElementById("scoreB").value);
+  if(!teamA||!teamB||teamA===teamB){alert("Select two different teams"); return;}
+  const A=teams.find(t=>t.name===teamA);
+  const B=teams.find(t=>t.name===teamB);
+  A.P++; B.P++;
+  A.GD+=scoreA-scoreB;
+  B.GD+=scoreB-scoreA;
+  if(scoreA>scoreB){A.W++; A.Pts+=3; B.L++;}
+  else if(scoreA<scoreB){B.W++; B.Pts+=3; A.L++;}
+  else{A.D++; B.D++; A.Pts++; B.Pts++;}
+  renderTable();
+}
+
+document.getElementById("addResult").onclick=addResult;
+document.getElementById("clearAll").onclick=()=>{
+  if(confirm("Reset all points?")){
+    teams.forEach(t=>{t.P=t.W=t.D=t.L=t.GD=t.Pts=0;});
+    renderTable();
+  }
+}
+
+// Admin password box
+document.getElementById("adminUnlock").onclick=()=>{
+  document.getElementById("adminPasswordBox").style.display="block";
+};
+document.getElementById("adminPassSubmit").onclick=()=>{
+  const entered=document.getElementById("adminPassInput").value;
+  if(entered===adminPassword){
+    isAdmin=true;
+    document.getElementById("adminStatus").innerHTML='<span style="background:#f59e0b;color:black;padding:2px 6px;border-radius:6px;font-size:12px;">ADMIN</span>';
+    document.getElementById("adminPanel").style.display='block';
+    document.getElementById("adminPasswordBox").style.display="none";
+    document.getElementById("adminPassInput").value="";
+  } else {alert("Wrong password!"); document.getElementById("adminPassInput").value="";}
+};
+
+renderTable();
+</script>
+</body>
+</html>
